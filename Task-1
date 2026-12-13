@@ -1,0 +1,96 @@
+// CS-250 Lab 12 - Task 1: Topological Sort on a Predefined Graph
+
+
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <iomanip>
+using namespace std;
+
+class Graph {
+private:
+    int V;                        // number of vertices
+    int firstLabel;               // label of the first vertex (0 or 1)
+    vector<vector<int>> adj;      // adj[u] = outgoing neighbours of u
+    vector<int> inDegree;         // incoming edges per vertex
+    vector<int> outDegree;        // outgoing edges per vertex
+
+public:
+    // Constructor: creates an empty graph with V vertices
+    Graph(int vertices, int first = 0)
+        : V(vertices), firstLabel(first),
+          adj(vertices), inDegree(vertices, 0), outDegree(vertices, 0) {}
+
+    // Adds directed edge u -> v (labels are converted to array indices)
+    void addEdge(int u, int v) {
+        adj[u - firstLabel].push_back(v - firstLabel);
+    }
+
+    // Calculates in-degree and out-degree of every vertex
+    void computeDegrees() {
+        fill(inDegree.begin(), inDegree.end(), 0);
+        for (int u = 0; u < V; u++) {
+            outDegree[u] = adj[u].size();          // size of list = out-degree
+            for (int v : adj[u])
+                inDegree[v]++;                     // every edge u->v adds 1 to v
+        }
+    }
+
+    // Prints the degree table
+    void displayDegrees() const {
+        cout << left << setw(10) << "Vertex"
+             << setw(12) << "In-degree" << "Out-degree" << endl;
+        for (int i = 0; i < V; i++)
+            cout << left << setw(10) << (i + firstLabel)
+                 << setw(12) << inDegree[i] << outDegree[i] << endl;
+    }
+
+    // Kahn's algorithm (queue + in-degree array).
+    // Fills 'order' with the sorted vertices; returns true if all vertices
+    // were processed, false if a cycle prevents a complete ordering.
+    bool topologicalSort(vector<int>& order) const {
+        vector<int> deg = inDegree;     // working copy, original stays intact
+        queue<int> q;
+        order.clear();
+
+        // Step 1: enqueue every vertex with in-degree zero
+        for (int i = 0; i < V; i++)
+            if (deg[i] == 0) q.push(i);
+
+        // Steps 2-3: dequeue, output, reduce neighbours' in-degree
+        while (!q.empty()) {
+            int u = q.front();
+            q.pop();
+            order.push_back(u + firstLabel);
+            for (int v : adj[u]) {
+                deg[v]--;
+                if (deg[v] == 0) q.push(v);   // all prerequisites done
+            }
+        }
+
+        // Step 4: fewer than V processed => cycle exists
+        return (int)order.size() == V;
+    }
+};
+
+int main() {
+    // Graph with 8 vertices labelled 1..8
+    Graph g(8, 1);
+
+    // Edges given in the lab manual
+    int edges[10][2] = {{1,2},{1,5},{2,6},{6,3},{3,4},
+                        {3,7},{6,7},{7,4},{7,8},{4,8}};
+    for (auto& e : edges)
+        g.addEdge(e[0], e[1]);
+
+    g.computeDegrees();
+    g.displayDegrees();
+
+    vector<int> order;
+    g.topologicalSort(order);
+
+    cout << "Topological ordering:";
+    for (int v : order) cout << " " << v;
+    cout << endl;
+    return 0;
+}
